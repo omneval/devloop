@@ -21,6 +21,7 @@ from .phase_ops import (
     _DispatchFixCallback,
     _KpiBumpCallback,
     _PostCommentCallback,
+    resolve,
 )
 from ..shared import TaskSpec
 
@@ -65,7 +66,7 @@ class ReviewFixPass:
 
         # Use ci_ops sub-protocol with fallback to top-level PhaseOps fields.
         ci_ops = cb.ci_ops
-        _comment_cb = ci_ops.comment or cb.post_comment
+        _comment_cb = resolve(ci_ops.comment, cb.post_comment)
 
         pr_url = exec_result.get("pr_url", "")
         pr_number = ops.pr_number_from_url(pr_url)
@@ -99,7 +100,7 @@ class ReviewFixPass:
         )
         # Use the _dispatch_fix helper which calls the dispatch_fix callback
         # directly (cb.dispatch_fix returns an int, not AgentJobResult).
-        _dispatch_cb = ci_ops.dispatch_fix or cb.dispatch_fix
+        _dispatch_cb = resolve(ci_ops.dispatch_fix, cb.dispatch_fix)
         commits = await self._dispatch_fix(
             inp.project_id,
             spec,
@@ -128,7 +129,7 @@ class ReviewFixPass:
         dispatch_callback: Optional[_DispatchFixCallback] = None,
     ) -> int:
         """Dispatch the fix agent job via the PhaseOps protocol."""
-        _cb = dispatch_callback or cb.dispatch_fix
+        _cb = resolve(dispatch_callback, cb.dispatch_fix)
         if _cb is not None:
             return await _cb(project_id, spec, issue_number, poll_interval_seconds)
         # Default path: return 0 commits so the caller sees "no changes".
