@@ -96,6 +96,16 @@ _DispatchPlanCallback = Callable[
 _DropInReviewCallback = Callable[[Any, list[dict]], Coroutine[Any, Any, list[dict]]]
 
 
+def resolve[T: Callable[..., Any]](
+    sub: T | None, top: T | None, legacy: T | None = None
+) -> T | None:
+    """Prefer the phase callback, then the composite callback, then its legacy alias."""
+    # A two-way "or" returns its last operand even if it is falsey.
+    if legacy is None:
+        return sub or top
+    return sub or top or legacy
+
+
 class PhaseOps:
     """Unified I/O adapter protocol for all phase modules.
 

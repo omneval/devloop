@@ -20,7 +20,7 @@ from typing import TYPE_CHECKING, Any, Callable, Coroutine, Optional
 from temporalio import workflow
 
 from ..cichecks import CIChecksResult
-from ..phases.phase_ops import PhaseOps
+from ..phases.phase_ops import PhaseOps, resolve
 
 if TYPE_CHECKING:
     from ..execution import TaskSpec
@@ -211,7 +211,7 @@ class CICycle:
     ) -> CIChecksResult:
         """Poll CI checks, preferring ci_ops.poll_ci."""
         ops = PhaseOps()
-        callback = ci_ops.poll_ci or callbacks.poll_ci
+        callback = resolve(ci_ops.poll_ci, callbacks.poll_ci)
         return await ops.poll(project_id, pr_number, callback=callback)
 
     async def _kpi_bump(
@@ -266,7 +266,7 @@ class CICycle:
             project_id,
             pr_number,
             body,
-            callback=ci_ops.comment or callbacks.post_comment,
+            callback=resolve(ci_ops.comment, callbacks.post_comment),
         )
 
 

@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from devloop.phases.phase_ops import PhaseOps
+from devloop.phases.phase_ops import PhaseOps, resolve
 from devloop.shared import (
     GithubNotificationInput,
     PollCIChecksInput,
@@ -43,6 +43,25 @@ _KNOWN_ATTRS = frozenset(
         "phaseops",
     }
 )
+
+
+def test_resolve_prefers_phase_then_composite_then_legacy() -> None:
+    sub, top, legacy = AsyncMock(), AsyncMock(), AsyncMock()
+
+    assert resolve(sub, None) is sub
+    assert resolve(None, top) is top
+    assert resolve(None, None, legacy) is legacy
+    assert resolve(sub, top) is sub
+    assert resolve(None, top, legacy) is top
+    assert resolve(sub, top, legacy) is sub
+    assert resolve(None, None, None) is None
+
+
+def test_resolve_keeps_a_falsey_final_callback() -> None:
+    top, legacy = MagicMock(), MagicMock()
+    top.__bool__.return_value = False
+    assert resolve(None, top) is top
+    assert resolve(None, top, legacy) is legacy
 
 
 class TestPhaseOpsProtocol:
